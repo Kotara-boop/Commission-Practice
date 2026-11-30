@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { SMALL_BET_MAX, parseBetRange, randomBet, parseMoney, calculateAmounts, chipBreakdown, chipTotal, DENOMINATIONS, recordResult, formatStats, recordTime, formatTimeStats, formatElapsed } = require("./game.js");
+const { SMALL_BET_MAX, parseBetRange, randomBet, parseMoney, calculateAmounts, chipBreakdown, randomBetChipBreakdown, chipTotal, randomPlayerChips, netChipPayout, DENOMINATIONS, recordResult, formatStats, recordTime, formatTimeStats, formatElapsed } = require("./game.js");
 
 test("bets use a 40/40/20 split across the three ranges", () => {
   assert.equal(randomBet(() => 0), 5);
@@ -55,6 +55,22 @@ test("chip breakdowns represent every bet and payout exactly", () => {
   assert.deepEqual(chipBreakdown(475), [0, 0, 0, 0, 0, 0, 4, 3]);
 });
 
+test("bet chips can exchange higher denominations without changing the amount", () => {
+  const choices = [0, 0.99];
+  assert.deepEqual(randomBetChipBreakdown(17500, () => choices.shift()), [0, 0, 0, 0, 7, 0, 0, 0]);
+  assert.deepEqual(randomBetChipBreakdown(17500, () => 0.99), chipBreakdown(17500));
+  assert.deepEqual(randomBetChipBreakdown(500, () => 0), [0, 0, 0, 0, 0, 1, 0, 0]);
+  for (let bet = 5; bet <= 15000; bet += 5) {
+    for (const random of [() => 0, () => 0.99]) {
+      const counts = randomBetChipBreakdown(bet * 100, random);
+      assert.equal(chipTotal(counts.map(String)), bet * 100);
+      assert.equal(counts[6], 0);
+      assert.equal(counts[7], 0);
+      assert.ok(counts.every((count) => count <= 9));
+    }
+  }
+});
+
 test("chip totals accept different combinations and reject invalid counts", () => {
   assert.equal(chipTotal(["0", "0", "0", "0", "0", "0", "4", "3"]), 475);
   assert.equal(chipTotal(["0", "0", "0", "0", "0", "0", "0", "19"]), 475);
@@ -62,6 +78,34 @@ test("chip totals accept different combinations and reject invalid counts", () =
     const counts = DENOMINATIONS.map(() => "0");
     counts[0] = invalid;
     assert.equal(chipTotal(counts), null);
+  }
+});
+
+test("player chip pools are limited, nonempty, and appropriate for the bet", () => {
+  const emptyRandom = randomPlayerChips(500, () => 0);
+  assert.deepEqual(emptyRandom, [0, 0, 0, 0, 0, 0, 0, 1]);
+  assert.deepEqual(randomPlayerChips(500, () => 0.99), [0, 0, 0, 0, 0, 2, 2, 2]);
+  assert.deepEqual(randomPlayerChips(1500000, () => 0.5), DENOMINATIONS.map(() => 1));
+});
+
+test("payouts account for chips borrowed from both the bet and the player", () => {
+  const zeros = DENOMINATIONS.map(() => "0");
+  const payout = chipBreakdown(10000).map(String);
+  const borrowed = chipBreakdown(500).map(String);
+  assert.equal(netChipPayout(payout, zeros, borrowed), 9500);
+  assert.equal(netChipPayout(payout, zeros, zeros), 10000);
+  assert.equal(netChipPayout(chipBreakdown(19500).map(String), payout, zeros), 9500);
+  assert.equal(netChipPayout(chipBreakdown(20000).map(String), payout, borrowed), 9500);
+  assert.equal(netChipPayout(chipBreakdown(500).map(String), zeros, chipBreakdown(25).map(String)), 475);
+  assert.equal(netChipPayout(zeros, borrowed, zeros), -500);
+  assert.equal(netChipPayout(["", ...zeros.slice(1)], zeros, borrowed), null);
+  assert.equal(netChipPayout(payout, ["-1", ...zeros.slice(1)], zeros), null);
+  assert.equal(netChipPayout(payout, zeros, ["-1", ...zeros.slice(1)]), null);
+  for (let bet = 5; bet <= 15000; bet += 5) {
+    const betCents = bet * 100;
+    const borrowedBet = chipBreakdown(betCents).map(String);
+    const given = chipBreakdown(betCents + calculateAmounts(bet).payout + 25).map(String);
+    assert.equal(netChipPayout(given, borrowedBet, chipBreakdown(25).map(String)), calculateAmounts(bet).payout);
   }
 });
 

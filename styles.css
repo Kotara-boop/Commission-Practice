@@ -65,7 +65,13 @@ h2 { margin: 0; font-size: 20px; }
 .bet-panel:not(.chip-mode) .bet-side { max-width: 620px; margin: 0 auto; }
 .payout-guess { min-width: 0; margin: 0; padding: 0; border: 0; }
 .payout-guess { text-align: left; }
-.payout-guess legend, .chip-payout legend { padding: 0; color: #c4dfbc; font-size: 12px; font-weight: 700; letter-spacing: .14em; }
+.payout-guess legend, .chip-payout legend, .borrowed-area h3 { padding: 0; color: #c4dfbc; font-size: 12px; font-weight: 700; letter-spacing: .14em; }
+.borrowed-area { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid rgba(210, 228, 208, .25); text-align: left; }
+.borrowed-area h3 { margin: 0 0 8px; }
+.bet-panel .borrowed-hint, .bet-panel #borrowed-empty { margin: 0 0 8px; color: #d2e4d0; font-size: 12px; line-height: 1.5; letter-spacing: 0; font-weight: 400; }
+.borrowed-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.borrowed-chip-entry { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #d2e4d0; font-size: 10px; }
+.borrowed-chip-entry .chip, .player-chips .chip { width: 44px; height: 44px; border-width: 4px; font-size: 9px; }
 .payout-counts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; min-height: 76px; padding-top: 12px; }
 .payout-chip-choice { display: flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid rgba(210, 228, 208, .28); border-radius: 12px; background: rgba(8, 41, 30, .3); }
 .payout-chip-choice .chip { width: 40px; height: 40px; border-width: 4px; font-size: 9px; }
@@ -95,8 +101,17 @@ h2 { margin: 0; font-size: 20px; }
 .bet-decoration-left { left: -88px; }
 .bet-decoration-right { right: -88px; }
 .bet-chips { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 232px); margin: 16px auto; }
-.bet-chip-group { display: flex; justify-content: flex-start; width: 100%; gap: 8px; }
-.bet-chip-group .chip { width: min(52px, calc((100% - 24px) / 4)); height: auto; aspect-ratio: 1; }
+.bet-chip-group { display: flex; flex-wrap: wrap; justify-content: flex-start; width: 100%; gap: 8px; }
+.bet-chip-group .borrow-chip { width: min(52px, calc((100% - 24px) / 4)); }
+.bet-chip-group > .chip { width: min(52px, calc((100% - 24px) / 4)); }
+.bet-chip-group .chip { height: auto; aspect-ratio: 1; }
+.bet-chip-group .borrow-chip .chip { width: 100%; }
+.borrow-chip { border: 0; border-radius: 50%; padding: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
+.borrow-chip:hover .chip { transform: translateY(-2px); }
+.borrow-chip:focus-visible { outline: 2px solid #c4dfbc; outline-offset: 3px; }
+.borrow-chip:disabled { opacity: .65; cursor: not-allowed; }
+.pool-empty { color: #d2e4d0; font-size: 12px; line-height: 1.5; }
+.player-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border: 5px dashed rgba(255, 255, 255, .8); border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .2), 0 2px 3px rgba(0, 0, 0, .15); color: white; font-size: 10px; font-weight: 700; letter-spacing: -.03em; }
 .chip-grey { background: #70777a; }
 .chip-orange { background: #a64d00; }

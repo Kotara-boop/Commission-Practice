@@ -66,6 +66,18 @@ function chipBreakdown(cents) {
   });
 }
 
+function randomBetChipBreakdown(cents, random = Math.random) {
+  const counts = chipBreakdown(cents);
+  const lastBetChip = DENOMINATIONS.findIndex((denomination) => denomination.cents === BET_INCREMENT * 100);
+  for (let i = 0; i < lastBetChip; i++) {
+    if (counts[i] > 0 && random() < 0.5) {
+      counts[i]--;
+      counts[i + 1] += DENOMINATIONS[i].cents / DENOMINATIONS[i + 1].cents;
+    }
+  }
+  return counts;
+}
+
 function chipTotal(values) {
   let total = 0;
   for (let i = 0; i < DENOMINATIONS.length; i++) {
@@ -76,6 +88,22 @@ function chipTotal(values) {
     if (!Number.isSafeInteger(total)) return null;
   }
   return total;
+}
+
+function randomPlayerChips(betCents, random = Math.random) {
+  const counts = DENOMINATIONS.map((denomination) =>
+    denomination.cents <= betCents ? Math.floor(random() * 3) : 0
+  );
+  if (counts.every((count) => count === 0)) counts[counts.length - 1] = 1;
+  return counts;
+}
+
+function netChipPayout(payoutCounts, borrowedBetCounts, borrowedExtraCounts) {
+  const payout = chipTotal(payoutCounts);
+  const borrowedBet = chipTotal(borrowedBetCounts);
+  const borrowedExtra = chipTotal(borrowedExtraCounts);
+  return payout === null || borrowedBet === null || borrowedExtra === null
+    ? null : payout - borrowedBet - borrowedExtra;
 }
 
 function recordResult(stats, correct) {
@@ -108,20 +136,29 @@ function formatTimeStats(timing) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { SMALL_BET_MAX, parseBetRange, randomBet, parseMoney, calculateAmounts, chipBreakdown, chipTotal, DENOMINATIONS, recordResult, formatStats, recordTime, formatTimeStats, formatElapsed };
+  module.exports = { SMALL_BET_MAX, parseBetRange, randomBet, parseMoney, calculateAmounts, chipBreakdown, randomBetChipBreakdown, chipTotal, randomPlayerChips, netChipPayout, DENOMINATIONS, recordResult, formatStats, recordTime, formatTimeStats, formatElapsed };
 }
 
 if (typeof document !== "undefined") {
   const form = document.getElementById("answer-form");
   const betPanel = document.querySelector(".bet-panel");
   const betAmount = document.getElementById("bet-amount");
+  const betLabel = document.getElementById("bet-label");
   const betChips = document.getElementById("bet-chips");
-  const payoutGuess = document.getElementById("payout-guess");
+  const borrowingOption = document.getElementById("borrowing-option");
+  const borrowingAllowed = document.getElementById("borrowing-allowed");
+  const borrowedArea = document.getElementById("borrowed-area");
+  const chipAnswer = document.getElementById("chip-answer");
+  const borrowedChips = document.getElementById("borrowed-chips");
+  const borrowedEmpty = document.getElementById("borrowed-empty");
+  const playerPool = document.getElementById("player-pool");
+  const playerChips = document.getElementById("player-chips");
   const payoutCounts = document.getElementById("payout-counts");
   const payoutEmpty = document.getElementById("payout-empty");
   const betQuestion = document.getElementById("bet-question");
   const chipTray = document.getElementById("chip-tray");
   const chipPayout = document.getElementById("chip-payout");
+  const chipPayoutHint = document.getElementById("chip-payout-hint");
   const modeInputs = document.querySelectorAll('input[name="mode"], input[name="task"], input[name="range"]');
   const amountInputs = document.getElementById("amount-inputs");
   const numberPayout = document.getElementById("number-payout");
@@ -149,7 +186,9 @@ if (typeof document !== "undefined") {
   const stats = {};
   for (const design of ["numbers", "chips"]) {
     for (const task of ["", "-payout"]) {
-      for (const range of ["", "-200", "-custom"]) stats[`${design}${task}${range}`] = emptyStats();
+      for (const borrowing of design === "chips" ? ["", "-borrow"] : [""]) {
+        for (const range of ["", "-200", "-custom"]) stats[`${design}${task}${borrowing}${range}`] = emptyStats();
+      }
     }
   }
   const timingStats = Object.fromEntries(Object.keys(stats).map((name) => [name, {
@@ -163,10 +202,17 @@ if (typeof document !== "undefined") {
   let includeInAverage = false;
   let answerTimes = { commission: null, payout: null };
   let activeRange = parseBetRange(customMin.value, customMax.value);
+  let betChipCounts = [];
+  let borrowedBetCounts = [];
+  let playerChipCounts = [];
+  let borrowedChipCounts = [];
   const payoutOnly = () => mode.includes("-payout");
   const usesChips = () => mode.startsWith("chips");
+  const usesBorrowing = () => mode.includes("-borrow");
   const selected = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
-  const currentMode = () => selected("mode") + (selected("task") === "payout" ? "-payout" : "") + ({ small: "-200", custom: "-custom" }[selected("range")] || "");
+  const currentMode = () => selected("mode") + (selected("task") === "payout" ? "-payout" : "")
+    + (selected("mode") === "chips" && borrowingAllowed.checked ? "-borrow" : "")
+    + ({ small: "-200", custom: "-custom" }[selected("range")] || "");
 
   function displayStats() {
     commissionStats.hidden = payoutOnly();
@@ -256,9 +302,35 @@ if (typeof document !== "undefined") {
     return input;
   });
 
+  function makeBorrowChip(borrowedCounts, index, source, returning) {
+    const denomination = DENOMINATIONS[index];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "borrow-chip";
+    button.dataset.source = source;
+    button.dataset.index = index;
+    button.setAttribute("aria-label", returning
+      ? `Return one ${denomination.label} ${denomination.color} to ${source}`
+      : `Borrow one ${denomination.label} ${denomination.color} from ${source}`);
+    button.disabled = complete;
+    button.append(makeChip(denomination));
+    button.addEventListener("click", () => {
+      borrowedCounts[index] += returning ? -1 : 1;
+      noteAnswerTime("payout");
+      chipFeedback.textContent = "";
+      chipFeedback.classList.remove("correct");
+      displayBorrowableChips();
+      const target = returning ? (source === "bet" ? betChips : playerChips) : borrowedChips;
+      const focusTarget = target.querySelector(`button[data-source="${source}"][data-index="${index}"]`);
+      if (focusTarget) focusTarget.focus();
+    });
+    return button;
+  }
+
   function displayBetChips() {
     betChips.replaceChildren();
-    chipBreakdown(bet * 100).forEach((count, index) => {
+    betChipCounts.forEach((originalCount, index) => {
+      const count = originalCount - borrowedBetCounts[index];
       if (!count) return;
       const denomination = DENOMINATIONS[index];
       const group = document.createElement("div");
@@ -269,10 +341,55 @@ if (typeof document !== "undefined") {
       group.setAttribute("role", "group");
       group.setAttribute("aria-label", `${count} ${description}${count === 1 ? "" : "s"}`);
       for (let i = 0; i < count; i++) {
-        group.append(makeChip(denomination));
+        group.append(usesBorrowing() ? makeBorrowChip(borrowedBetCounts, index, "bet", false) : makeChip(denomination));
       }
       betChips.prepend(group);
     });
+    if (!betChips.childElementCount) {
+      const empty = document.createElement("span");
+      empty.className = "pool-empty";
+      empty.textContent = "All bet chips borrowed.";
+      betChips.append(empty);
+    }
+  }
+
+  function displayPlayerChips() {
+    playerChips.replaceChildren();
+    playerChipCounts.forEach((available, index) => {
+      for (let i = borrowedChipCounts[index]; i < available; i++) {
+        playerChips.append(makeBorrowChip(borrowedChipCounts, index, "player", false));
+      }
+    });
+    if (!playerChips.childElementCount) {
+      const empty = document.createElement("span");
+      empty.className = "pool-empty";
+      empty.textContent = "All extra chips borrowed.";
+      playerChips.append(empty);
+    }
+  }
+
+  function displayBorrowedChips() {
+    borrowedChips.replaceChildren();
+    for (const [source, counts] of [["bet", borrowedBetCounts], ["player", borrowedChipCounts]]) {
+      counts.forEach((count, index) => {
+        for (let i = 0; i < count; i++) {
+          const entry = document.createElement("div");
+          entry.className = "borrowed-chip-entry";
+          entry.append(makeBorrowChip(counts, index, source, true));
+          const label = document.createElement("span");
+          label.textContent = source === "bet" ? "Bet" : "Extra";
+          entry.append(label);
+          borrowedChips.append(entry);
+        }
+      });
+    }
+    borrowedEmpty.hidden = borrowedChips.childElementCount > 0;
+  }
+
+  function displayBorrowableChips() {
+    displayBetChips();
+    displayPlayerChips();
+    displayBorrowedChips();
   }
 
   function clearFeedback(input, feedback) {
@@ -292,7 +409,13 @@ if (typeof document !== "undefined") {
     scored = false;
     displayStats();
     betAmount.textContent = `$${bet.toLocaleString("en-US")}`;
-    displayBetChips();
+    if (usesChips()) {
+      betChipCounts = randomBetChipBreakdown(bet * 100);
+      borrowedBetCounts = DENOMINATIONS.map(() => 0);
+      playerChipCounts = usesBorrowing() ? randomPlayerChips(bet * 100) : DENOMINATIONS.map(() => 0);
+      borrowedChipCounts = DENOMINATIONS.map(() => 0);
+      displayBorrowableChips();
+    }
     form.reset();
     clearFeedback(commissionInput, commissionFeedback);
     clearFeedback(payoutInput, payoutFeedback);
@@ -315,8 +438,15 @@ if (typeof document !== "undefined") {
     const chipMode = usesChips();
     betPanel.classList.toggle("chip-mode", chipMode);
     betAmount.hidden = chipMode;
+    betLabel.textContent = usesBorrowing() ? "BET CHIPS REMAINING" : "BET AMOUNT";
     betChips.hidden = !chipMode;
-    payoutGuess.hidden = !chipMode;
+    borrowingOption.hidden = !chipMode;
+    borrowedArea.hidden = !usesBorrowing();
+    playerPool.hidden = !usesBorrowing();
+    chipAnswer.hidden = !chipMode;
+    chipPayoutHint.textContent = usesBorrowing()
+      ? "Tap a chip below to add one, or tap a chip in your guess to remove one. You can edit the counts above. The remaining bet plus chips given, minus extra player chips borrowed, must equal 195% of the original bet."
+      : "Tap a chip below to add one, or tap a chip in your guess to remove one. You can edit the counts above. The chips given must equal 95% of the bet.";
     payoutEmpty.hidden = false;
     betQuestion.hidden = chipMode;
     amountInputs.hidden = chipMode && payoutOnly();
@@ -336,7 +466,7 @@ if (typeof document !== "undefined") {
   }
 
   function checkChips(expected) {
-    const total = chipTotal(countInputs.map((input) => input.value));
+    const total = netChipPayout(countInputs.map((input) => input.value), borrowedBetCounts.map(String), borrowedChipCounts.map(String));
     const correct = total === expected;
     countInputs.forEach((input) => {
       const value = input.value;
@@ -397,6 +527,9 @@ if (typeof document !== "undefined") {
       countInputs.forEach((input) => { input.disabled = true; });
       chipAddButtons.forEach((button) => { button.disabled = true; });
       chipRemoveButtons.forEach((button) => { button.disabled = true; });
+      if (usesChips()) {
+        displayBorrowableChips();
+      }
       checkButton.hidden = true;
       nextButton.hidden = false;
       nextButton.focus();
@@ -410,7 +543,7 @@ if (typeof document !== "undefined") {
     }
   });
 
-  function changeMode() {
+  function changeMode(event) {
     const custom = selected("range") === "custom";
     customRange.hidden = !custom;
     if (custom) {
@@ -418,16 +551,20 @@ if (typeof document !== "undefined") {
       customError.hidden = range !== null;
       customMin.setAttribute("aria-invalid", String(range === null));
       customMax.setAttribute("aria-invalid", String(range === null));
-      if (!range) return;
-      activeRange = range;
-      customMin.value = range.min;
-      customMax.value = range.max;
+      if (!range) {
+        if (event.target === customMin || event.target === customMax) return;
+      } else {
+        activeRange = range;
+        customMin.value = range.min;
+        customMax.value = range.max;
+      }
     }
     mode = currentMode();
     startRound();
   }
 
   modeInputs.forEach((input) => input.addEventListener("change", changeMode));
+  borrowingAllowed.addEventListener("change", changeMode);
   [customMin, customMax].forEach((input) => input.addEventListener("change", changeMode));
 
   commissionInput.addEventListener("input", () => {

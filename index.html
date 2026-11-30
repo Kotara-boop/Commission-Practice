@@ -45,6 +45,12 @@
               <label><input type="radio" name="task" value="payout"> Payout only</label>
             </div>
           </div>
+          <div id="borrowing-option" class="mode-row" hidden>
+            <span class="mode-row-label">Change from player</span>
+            <div class="mode-options">
+              <label><input id="borrowing-allowed" type="checkbox"> Check changes allowed</label>
+            </div>
+          </div>
           <div class="mode-row" role="radiogroup" aria-label="Bet range">
             <span class="mode-row-label">Bet range</span>
             <div class="mode-options">
@@ -79,20 +85,33 @@
             <div class="bet-decoration bet-decoration-right" aria-hidden="true"></div>
             <div class="bet-display">
               <section class="bet-side" aria-label="Bet amount">
-                <p>BET AMOUNT</p>
+                <p id="bet-label">BET AMOUNT</p>
                 <strong id="bet-amount">$0</strong>
                 <div id="bet-chips" class="bet-chips" aria-label="Bet chips" hidden></div>
               </section>
-              <fieldset id="payout-guess" class="payout-guess" aria-describedby="chip-payout-hint">
-                <legend>95% PAYOUT GUESS</legend>
-                <div id="payout-counts" class="payout-counts"></div>
-                <p id="payout-empty">Tap a chip below to build your guess.</p>
-              </fieldset>
+              <div id="chip-answer" class="chip-answer" hidden>
+                <section id="borrowed-area" class="borrowed-area" aria-labelledby="borrowed-title" hidden>
+                  <h3 id="borrowed-title">BORROWED CHIPS</h3>
+                  <p class="borrowed-hint">Tap a borrowed chip to return it.</p>
+                  <div id="borrowed-chips" class="borrowed-chips" aria-live="polite"></div>
+                  <p id="borrowed-empty">No chips borrowed.</p>
+                </section>
+                <fieldset id="payout-guess" class="payout-guess" aria-describedby="chip-payout-hint">
+                  <legend>PAYOUT CHIPS GIVEN</legend>
+                  <div id="payout-counts" class="payout-counts"></div>
+                  <p id="payout-empty">Tap a chip below to build your guess.</p>
+                </fieldset>
+              </div>
             </div>
             <span id="bet-question">What does this bet break down to?</span>
+            <fieldset id="player-pool" class="chip-payout player-pool" hidden>
+              <legend>Player's extra chips</legend>
+              <p>Optional: tap chips in the bet or here to borrow them. Borrowed chips move to the right, separate from the payout.</p>
+              <div id="player-chips" class="player-chips"></div>
+            </fieldset>
             <fieldset id="chip-payout" class="chip-payout" aria-describedby="chip-payout-hint chip-feedback chip-time" hidden>
               <legend>Choose payout chips</legend>
-              <p id="chip-payout-hint">Tap a chip below to add one, or tap a chip in your guess to remove one. You can edit the counts above.</p>
+              <p id="chip-payout-hint">Tap a chip below to add one, or tap a chip in your guess to remove one. You can edit the counts above. The chips given must equal 95% of the bet.</p>
               <div id="chip-tray" class="chip-tray"></div>
               <p class="field-feedback" id="chip-feedback" aria-live="polite"></p>
               <p class="answer-time" id="chip-time" aria-live="polite" hidden></p>
