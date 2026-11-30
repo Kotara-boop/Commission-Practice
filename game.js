@@ -334,7 +334,7 @@ if (typeof document !== "undefined") {
       if (!count) return;
       const denomination = DENOMINATIONS[index];
       const group = document.createElement("div");
-      group.className = "bet-chip-group";
+      group.className = `bet-chip-group bet-chip-group-${denomination.color}`;
       const description = denomination.color === "quarter"
         ? "quarter"
         : `${denomination.color} ${denomination.label} chip`;

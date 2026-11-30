@@ -100,12 +100,13 @@ h2 { margin: 0; font-size: 20px; }
 .bet-decoration::after { content: ""; position: absolute; inset: 14px; border: 1px solid rgba(200, 226, 190, .1); border-radius: 50%; }
 .bet-decoration-left { left: -88px; }
 .bet-decoration-right { right: -88px; }
-.bet-chips { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 232px); margin: 16px auto; }
-.bet-chip-group { display: flex; flex-wrap: wrap; justify-content: flex-start; width: 100%; gap: 8px; }
-.bet-chip-group .borrow-chip { width: min(52px, calc((100% - 24px) / 4)); }
-.bet-chip-group > .chip { width: min(52px, calc((100% - 24px) / 4)); }
+.bet-chips { --bet-chip-size: min(52px, 30cqw); container-type: inline-size; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 232px); margin: 16px auto; }
+.bet-chip-group { --bet-chip-columns: 4; display: grid; grid-template-columns: repeat(var(--bet-chip-columns), calc((100% - var(--bet-chip-size)) / 4)); grid-auto-rows: var(--bet-chip-size); row-gap: 8px; width: 100%; }
+.bet-chip-group-grey, .bet-chip-group-orange, .bet-chip-group-black, .bet-chip-group-red { --bet-chip-columns: 5; }
+.bet-chip-group .borrow-chip, .bet-chip-group > .chip { width: var(--bet-chip-size); }
 .bet-chip-group .chip { height: auto; aspect-ratio: 1; }
 .bet-chip-group .borrow-chip .chip { width: 100%; }
+.bet-chip-group .borrow-chip:focus-visible { position: relative; z-index: 1; }
 .borrow-chip { border: 0; border-radius: 50%; padding: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
 .borrow-chip:hover .chip { transform: translateY(-2px); }
 .borrow-chip:focus-visible { outline: 2px solid #c4dfbc; outline-offset: 3px; }
