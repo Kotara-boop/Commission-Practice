@@ -149,10 +149,10 @@ test("timing statistics exclude missing answers and average elapsed times", () =
   assert.equal(formatTimeStats(timing), "Last: 0.0s · Average: 1.6s");
 });
 
-test("small bets are $5 to $200 in $5 steps", () => {
+test("small bets are $5 to $2,500 in equally likely $5 steps", () => {
   assert.equal(randomBet(() => 0, SMALL_BET_MAX), 5);
-  assert.equal(randomBet(() => 0.999999, SMALL_BET_MAX), 200);
-  for (let i = 0; i < 40; i++) assert.equal(randomBet(() => (i + 0.5) / 40, SMALL_BET_MAX), 5 + i * 5);
+  assert.equal(randomBet(() => 0.999999, SMALL_BET_MAX), 2500);
+  for (let i = 0; i < 500; i++) assert.equal(randomBet(() => (i + 0.5) / 500, SMALL_BET_MAX), 5 + i * 5);
 });
 
 test("custom ranges round to $5 steps and stay within limits", () => {

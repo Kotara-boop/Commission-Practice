@@ -19,7 +19,7 @@ const DENOMINATIONS = [
   { cents: 25, label: "25¢", color: "quarter" },
 ];
 
-const SMALL_BET_MAX = 200;
+const SMALL_BET_MAX = 2500;
 
 function randomBet(random = Math.random, maxBet = Infinity, minBet = MIN_BET) {
   if (maxBet !== Infinity) {
@@ -187,7 +187,7 @@ if (typeof document !== "undefined") {
   for (const design of ["numbers", "chips"]) {
     for (const task of ["", "-payout"]) {
       for (const borrowing of design === "chips" ? ["", "-borrow"] : [""]) {
-        for (const range of ["", "-200", "-custom"]) stats[`${design}${task}${borrowing}${range}`] = emptyStats();
+        for (const range of ["", "-2500", "-custom"]) stats[`${design}${task}${borrowing}${range}`] = emptyStats();
       }
     }
   }
@@ -197,7 +197,7 @@ if (typeof document !== "undefined") {
   }]));
   let complete = false;
   let scored = false;
-  let mode = "numbers";
+  let mode;
   let roundStart = null;
   let includeInAverage = false;
   let answerTimes = { commission: null, payout: null };
@@ -212,7 +212,7 @@ if (typeof document !== "undefined") {
   const selected = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
   const currentMode = () => selected("mode") + (selected("task") === "payout" ? "-payout" : "")
     + (selected("mode") === "chips" && borrowingAllowed.checked ? "-borrow" : "")
-    + ({ small: "-200", custom: "-custom" }[selected("range")] || "");
+    + ({ small: "-2500", custom: "-custom" }[selected("range")] || "");
 
   function displayStats() {
     commissionStats.hidden = payoutOnly();
@@ -402,7 +402,7 @@ if (typeof document !== "undefined") {
     roundStart = null;
     includeInAverage = countTowardsAverage;
     answerTimes = { commission: null, payout: null };
-    if (mode.endsWith("-200")) bet = randomBet(Math.random, SMALL_BET_MAX);
+    if (mode.endsWith("-2500")) bet = randomBet(Math.random, SMALL_BET_MAX);
     else if (mode.endsWith("-custom")) bet = randomBet(Math.random, activeRange.max, activeRange.min);
     else bet = randomBet();
     complete = false;
@@ -601,5 +601,6 @@ if (typeof document !== "undefined") {
     }
   });
 
+  mode = currentMode();
   startRound();
 }
